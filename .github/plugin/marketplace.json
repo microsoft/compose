@@ -1,0 +1,35 @@
+{
+  "name": "compose",
+  "owner": {
+    "name": "Microsoft Corporation"
+  },
+  "metadata": {
+    "description": "Compose CLI plugins for GitHub Copilot.",
+    "version": "0.1.0"
+  },
+  "plugins": [
+    {
+      "name": "compose",
+      "description": "Compose transforms and reviews source code with AI at scale.",
+      "version": "0.1.0",
+      "source": ".github/plugin/compose",
+      "author": {
+        "name": "Pantazis Deligiannis",
+        "email": "pdeligia@microsoft.com"
+      },
+      "keywords": [
+        "compose",
+        "migration",
+        "review",
+        "transform"
+      ],
+      "category": "developer-tools",
+      "tags": [
+        "compose",
+        "migration",
+        "review",
+        "transform"
+      ]
+    }
+  ]
+}

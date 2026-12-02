@@ -1,0 +1,8 @@
+{
+  "extends": "../../Compose.Cli/dashboard/tsconfig.json",
+  "compilerOptions": {
+    "types": ["node"],
+    "typeRoots": ["../../Compose.Cli/dashboard/node_modules/@types"]
+  },
+  "include": ["./*.ts", "../../Compose.Cli/dashboard/src/**/*.ts"]
+}

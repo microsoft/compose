@@ -1,0 +1,66 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>Library</OutputType>
+    <RootNamespace>Compose.Tests</RootNamespace>
+    <IsPackable>false</IsPackable>
+    <IsPublishable>false</IsPublishable>
+  </PropertyGroup>
+  <ItemGroup>
+    <Compile Include="infrastructure/test_common.cs" />
+    <Compile Include="infrastructure/test_logging.cs" />
+    <Compile Include="infrastructure/test_run_diagnostics.cs" />
+    <Compile Include="infrastructure/test_runner.cs" />
+    <Compile Include="scenarios/change_analysis_scenarios.cs" />
+    <Compile Include="scenarios/cli_scenario_support.cs" />
+    <Compile Include="scenarios/code_analysis_scenarios.cs" />
+    <Compile Include="scenarios/code_analysis_utility_scenarios.cs" />
+    <Compile Include="scenarios/code_classification_scenarios.cs" />
+    <Compile Include="scenarios/code_findings_scenarios.cs" />
+    <Compile Include="scenarios/copilot_host_scenarios.cs" />
+    <Compile Include="scenarios/copilot_scenarios.cs" />
+    <Compile Include="scenarios/dashboard_scenarios.cs" />
+    <Compile Include="scenarios/execution_policy_scenarios.cs" />
+    <Compile Include="scenarios/scenario_document.cs" />
+    <Compile Include="scenarios/scenario_files.cs" />
+    <Compile Include="scenarios/settings_scenarios.cs" />
+    <Compile Include="scenarios/target_scenarios.cs" />
+    <Compile Include="scenarios/test_scenarios.cs" />
+    <Compile Include="scenarios/transform_classification_scenarios.cs" />
+    <Compile Include="scenarios/transform_cli_scenarios.cs" />
+    <Compile Include="scenarios/transform_database_scenarios.cs" />
+    <Compile Include="scenarios/transform_evidence_scenarios.cs" />
+    <Compile Include="scenarios/transform_execution_scenarios.cs" />
+    <Compile Include="scenarios/transform_explain_scenarios.cs" />
+    <Compile Include="scenarios/transform_hook_scenarios.cs" />
+    <Compile Include="scenarios/transform_inspect_scenarios.cs" />
+    <Compile Include="scenarios/transform_issue_scenarios.cs" />
+    <Compile Include="scenarios/transform_pattern_scenarios.cs" />
+    <Compile Include="scenarios/transform_queue_scenarios.cs" />
+    <Compile Include="scenarios/transform_queue_service_scenarios.cs" />
+    <Compile Include="scenarios/transform_review_scenarios.cs" />
+    <Compile Include="scenarios/transform_scenario_support.cs" />
+    <Compile Include="scenarios/transform_service_scenarios.cs" />
+    <Compile Include="scenarios/transform_status_scenarios.cs" />
+    <Compile Include="scenarios/utility_scenarios.cs" />
+  </ItemGroup>
+  <ItemGroup>
+    <ProjectReference Include="../Compose/Compose.csproj" />
+  </ItemGroup>
+  <ItemGroup>
+  </ItemGroup>
+  <Target Name="GenerateAssemblyInfoExtensions" BeforeTargets="BeforeCompile">
+    <ItemGroup>
+      <AssemblyInfoLines Include="namespace $(RootNamespace)%3B" />
+      <AssemblyInfoLines Include="internal static partial class ThisAssembly {" />
+      <AssemblyInfoLines Include="    internal const string Name = &quot;$(AssemblyName)&quot;%3B" />
+      <AssemblyInfoLines Include="}" />
+    </ItemGroup>
+    <WriteLinesToFile
+        File="$(IntermediateOutputPath)AssemblyInfoExtensions.g.cs"
+        Lines="@(AssemblyInfoLines)"
+        Overwrite="true" />
+    <ItemGroup>
+      <Compile Include="$(IntermediateOutputPath)AssemblyInfoExtensions.g.cs" />
+    </ItemGroup>
+  </Target>
+</Project>

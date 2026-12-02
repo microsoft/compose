@@ -1,0 +1,56 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <AssemblyName>Compose.Cli</AssemblyName>
+    <RootNamespace>Compose.Cli</RootNamespace>
+    <ServerGarbageCollection>true</ServerGarbageCollection>
+    <CopyLocalLockFileAssemblies>true</CopyLocalLockFileAssemblies>
+  </PropertyGroup>
+  <PropertyGroup>
+    <PackageId>Compose.Cli</PackageId>
+    <Title>Compose CLI</Title>
+    <Description>Compose command line tool.</Description>
+    <PackageReadmeFile>README.md</PackageReadmeFile>
+    <PackAsTool>true</PackAsTool>
+    <ToolCommandName>compose</ToolCommandName>
+  </PropertyGroup>
+  <ItemGroup>
+    <Compile Include="commands/command_parser.cs" />
+    <Compile Include="commands/dashboard_command.cs" />
+    <Compile Include="commands/install_command.cs" />
+    <Compile Include="commands/target_command.cs" />
+    <Compile Include="commands/test_command.cs" />
+    <Compile Include="commands/transform_command.cs" />
+    <Compile Include="dashboard.cs" />
+    <Compile Include="program.cs" />
+  </ItemGroup>
+  <ItemGroup>
+    <ProjectReference Include="../Compose/Compose.csproj" />
+    <ProjectReference Include="../Compose.Tests/Compose.Tests.csproj" PrivateAssets="All" />
+  </ItemGroup>
+  <ItemGroup>
+    <EmbeddedResource Include="dashboard/app.js" LogicalName="dashboard.app.js" />
+    <EmbeddedResource Include="dashboard/bootstrap.js" LogicalName="dashboard.bootstrap.js" />
+    <EmbeddedResource Include="dashboard/index.html" LogicalName="dashboard.index.html" />
+    <EmbeddedResource Include="dashboard/styles.css" LogicalName="dashboard.styles.css" />
+  </ItemGroup>
+  <ItemGroup>
+    <None Include="../../README.md" Pack="true" PackagePath="" />
+  </ItemGroup>
+  <Target Name="CopyComposeAppHost"
+          AfterTargets="CopyFilesToOutputDirectory"
+          Condition="'$(UseAppHost)' == 'true' And '$(DesignTimeBuild)' != 'true'">
+    <Copy SourceFiles="$(TargetDir)$(AssemblyName)$(_NativeExecutableExtension)"
+          DestinationFiles="$(TargetDir)compose$(_NativeExecutableExtension)"
+          SkipUnchangedFiles="true">
+      <Output TaskParameter="DestinationFiles" ItemName="FileWrites" />
+    </Copy>
+  </Target>
+  <Target Name="CopyPublishedComposeAppHost"
+          AfterTargets="Publish"
+          Condition="'$(UseAppHost)' == 'true' And '$(DesignTimeBuild)' != 'true'">
+    <Copy SourceFiles="$(PublishDir)$(AssemblyName)$(_NativeExecutableExtension)"
+          DestinationFiles="$(PublishDir)compose$(_NativeExecutableExtension)"
+          SkipUnchangedFiles="true" />
+  </Target>
+</Project>

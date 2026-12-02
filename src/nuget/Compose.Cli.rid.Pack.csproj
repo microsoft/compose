@@ -1,0 +1,194 @@
+<Project>
+  <!--
+    Compose.Cli.<rid> NuGet package.
+
+    Per-rid self-contained layout for the Compose command line tool. The project
+    produces no managed code of its own; PackReferences routes the Compose CLI
+    project reference closure plus SDK-resolved runtime pack assets into
+    tools/net10.0/$(rid), replacing the referenced tool's runtimeconfig/deps
+    files with this project's self-contained pair.
+  -->
+
+  <Import Project="Sdk.props" Sdk="Microsoft.NET.Sdk" />
+
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <TargetFramework>net10.0</TargetFramework>
+    <IsPackable>true</IsPackable>
+
+    <!-- Select the target before restore; cross-builds must not use the build host's architecture. -->
+    <rid Condition="'$(rid)' == '' And '$(RuntimeIdentifier)' != ''">$(RuntimeIdentifier)</rid>
+    <rid Condition="'$(rid)' == '' And '$(OSArch)' != ''">$(OSTag)-$(OSArch)</rid>
+    <rid Condition="'$(rid)' == ''">$(NETCoreSdkPortableRuntimeIdentifier)</rid>
+    <RuntimeIdentifier Condition="'$(RuntimeIdentifier)' == ''">$(rid)</RuntimeIdentifier>
+    <ComposeGrammarNativePrefix Condition="'$(rid)' == 'win-x64' Or '$(rid)' == 'win-arm64'"></ComposeGrammarNativePrefix>
+    <ComposeGrammarNativePrefix Condition="'$(rid)' != 'win-x64' And '$(rid)' != 'win-arm64' And '$(ComposeGrammarNativePrefix)' == ''">lib</ComposeGrammarNativePrefix>
+    <ComposeGrammarNativeExtension Condition="'$(rid)' == 'win-x64' Or '$(rid)' == 'win-arm64'">dll</ComposeGrammarNativeExtension>
+    <ComposeGrammarNativeExtension Condition="'$(rid)' == 'osx-x64' Or '$(rid)' == 'osx-arm64'">dylib</ComposeGrammarNativeExtension>
+    <ComposeGrammarNativeExtension Condition="'$(rid)' == 'linux-x64' Or '$(rid)' == 'linux-arm64'">so</ComposeGrammarNativeExtension>
+    <SelfContained>true</SelfContained>
+    <!-- Request the SDK's native host template for this RID, not the build machine. -->
+    <UseAppHost>true</UseAppHost>
+    <ServerGarbageCollection>true</ServerGarbageCollection>
+
+    <BaseOutputPath>$(RepoOutputPath)/packout/</BaseOutputPath>
+    <ComposeOutputDirectory>$(RepoOutputPath)/$(Configuration)/$(TargetFramework)/$(rid)</ComposeOutputDirectory>
+    <!-- Build launchers here so existing CI signing can sign them.
+         The compose subfolder prevents other packages from collecting these files.
+         Packing copies the prepared hosts without changing their signed bytes. -->
+    <PortableLauncherDirectory>$(RepoOutputPath)/$(Configuration)/$(TargetFramework)/runtimes/$(rid)/native/compose</PortableLauncherDirectory>
+
+    <ProduceReferenceAssembly>false</ProduceReferenceAssembly>
+    <GenerateDocumentationFile>false</GenerateDocumentationFile>
+
+    <CopyBuildOutputToOutputDirectory>false</CopyBuildOutputToOutputDirectory>
+    <CopyOutputSymbolsToOutputDirectory>false</CopyOutputSymbolsToOutputDirectory>
+    <CopyDocumentationFileToOutputDirectory>false</CopyDocumentationFileToOutputDirectory>
+    <ComputeNETCoreBuildOutputFiles>false</ComputeNETCoreBuildOutputFiles>
+    <IncludeMainProjectInDepsFile>false</IncludeMainProjectInDepsFile>
+    <CopyLocalLockFileAssemblies>false</CopyLocalLockFileAssemblies>
+
+    <PackageId>Compose.Cli.$(rid)</PackageId>
+    <Title>Compose CLI ($(rid))</Title>
+    <Authors>Microsoft Corporation</Authors>
+    <Company>Microsoft Corporation</Company>
+    <Copyright>Copyright (c) Microsoft Corporation. All rights reserved.</Copyright>
+    <Description>Compose command line tool ($(rid)).</Description>
+    <PackageReadmeFile>README.md</PackageReadmeFile>
+    <PackageLicenseExpression>MIT</PackageLicenseExpression>
+    <PackageType>DotnetToolRidPackage</PackageType>
+    <NoWarn>$(NoWarn);NU5118;NU5128;NU5131</NoWarn>
+    <ValidateExecutableReferencesMatchSelfContained>false</ValidateExecutableReferencesMatchSelfContained>
+    <PackageOutputPath>$(RepoOutputPath)/nuget</PackageOutputPath>
+
+    <IncludeBuildOutput>false</IncludeBuildOutput>
+    <SuppressDependenciesWhenPacking>true</SuppressDependenciesWhenPacking>
+    <TargetsForTfmSpecificContentInPackage>$(TargetsForTfmSpecificContentInPackage);PackReferences</TargetsForTfmSpecificContentInPackage>
+  </PropertyGroup>
+
+  <Import Project="Sdk.targets" Sdk="Microsoft.NET.Sdk" />
+
+  <!-- This project only packages resolved outputs. -->
+  <Target Name="CoreCompile" />
+  <Target Name="CopyFilesToOutputDirectory" />
+
+  <!-- Compose.Cli brings in Compose and the test corpus support it hosts. -->
+  <ItemGroup>
+    <ProjectReference Include="../Compose.Cli/Compose.Cli.csproj" />
+    <_PortableTool Include="compose">
+      <AssemblyFileName>Compose.Cli.dll</AssemblyFileName>
+      <AppBinaryName>tools/net10.0/$(rid)/Compose.Cli.dll</AppBinaryName>
+      <PackagePath>/</PackagePath>
+    </_PortableTool>
+  </ItemGroup>
+
+  <!-- SDK host resolution also supplies the platform-specific signing defaults.
+       Require a supported RID and matching host template before building or packing. -->
+  <Target Name="ValidatePortableLauncher" DependsOnTargets="_GetAppHostPaths;_GetAppHostCreationConfiguration">
+    <Error Condition="'$(rid)' != 'win-x64' And '$(rid)' != 'win-arm64'
+                  And '$(rid)' != 'linux-x64' And '$(rid)' != 'linux-arm64'
+                  And '$(rid)' != 'osx-x64' And '$(rid)' != 'osx-arm64'"
+           Text="Unsupported Compose package RID: $(rid)." />
+    <Error Condition="'$(RuntimeIdentifier)' != '$(rid)' Or '$(AppHostRuntimeIdentifier)' != '$(rid)'"
+           Text="RuntimeIdentifier and AppHostRuntimeIdentifier must match the Compose package RID ($(rid))." />
+    <Error Condition="!Exists('$(AppHostSourcePath)')"
+           Text="The SDK apphost for $(rid) was not resolved. Restore this project before creating the portable launcher." />
+  </Target>
+
+  <!-- The solution builds this project after its executable references, before signing.
+       Post-sign packing sets BuildProjectReferences=false, preventing host regeneration.
+       Host names match the existing signing rules.
+       The subdirectory keeps other tool packages unchanged. -->
+  <Target Name="CreatePortableLauncher"
+          AfterTargets="Build"
+          Condition="'$(BuildProjectReferences)' == 'true' And '$(DesignTimeBuild)' != 'true'"
+          DependsOnTargets="ValidatePortableLauncher"
+          Inputs="$(AppHostSourcePath);$(MSBuildProjectFullPath);$(REPO)/version.json;@(_PortableTool->'$(ComposeOutputDirectory)/%(AssemblyFileName)')"
+          Outputs="@(_PortableTool->'$(PortableLauncherDirectory)/%(Identity)$(_NativeExecutableExtension)')">
+    <Error Condition="!Exists('$(ComposeOutputDirectory)/%(_PortableTool.AssemblyFileName)')"
+           Text="Build the Compose package project and its references before creating portable launchers. Missing %(_PortableTool.AssemblyFileName)." />
+    <MakeDir Directories="$(PortableLauncherDirectory)" />
+    <!-- Bind a relative DLL name with the SDK task; no build-machine path is embedded.
+         Standard apphost model: https://learn.microsoft.com/dotnet/core/project-sdk/msbuild-props#useapphost -->
+    <CreateAppHost AppHostSourcePath="$(AppHostSourcePath)"
+                   AppHostDestinationPath="$(PortableLauncherDirectory)/%(_PortableTool.Identity)$(_NativeExecutableExtension)"
+                   AppBinaryName="%(_PortableTool.AppBinaryName)"
+                   IntermediateAssembly="$(ComposeOutputDirectory)/%(_PortableTool.AssemblyFileName)"
+                   EnableMacOSCodeSign="$(_EnableMacOSCodeSign)" />
+  </Target>
+
+  <Target Name="CopyComposeTreeSitterGrammars"
+          AfterTargets="CreatePortableLauncher"
+          Condition="'$(BuildProjectReferences)' == 'true' And '$(DesignTimeBuild)' != 'true'">
+    <ItemGroup>
+      <_ComposeGrammarLibrary Include="$(RepoOutputPath)/$(Configuration)/$(TargetFramework)/runtimes/$(rid)/native/$(ComposeGrammarNativePrefix)tree-sitter-xml.$(ComposeGrammarNativeExtension)" />
+      <_ComposeGrammarLibrary Include="$(RepoOutputPath)/$(Configuration)/$(TargetFramework)/runtimes/$(rid)/native/$(ComposeGrammarNativePrefix)tree-sitter-yaml.$(ComposeGrammarNativeExtension)" />
+    </ItemGroup>
+    <MakeDir Directories="$(ComposeOutputDirectory)/runtimes/$(rid)/native" />
+    <Copy SourceFiles="@(_ComposeGrammarLibrary)"
+          DestinationFolder="$(ComposeOutputDirectory)/runtimes/$(rid)/native" />
+  </Target>
+
+  <!-- Packing must never replace a signed launcher with a newly generated host. -->
+  <Target Name="ValidatePackagedPortableLaunchers" DependsOnTargets="ValidatePortableLauncher">
+    <Error Condition="!Exists('$(PortableLauncherDirectory)/%(_PortableTool.Identity)$(_NativeExecutableExtension)')"
+           Text="Portable launcher %(_PortableTool.Identity)$(_NativeExecutableExtension) is missing for $(rid). Build the solution for this RID before packing." />
+  </Target>
+
+  <Target Name="PackReferences" DependsOnTargets="ResolvePackageAssets;ResolveReferences;GenerateBuildDependencyFile;ValidatePackagedPortableLaunchers">
+    <!-- GetCopyToOutputDirectoryItems contains non-primary outputs from project references. -->
+    <CallTarget Targets="GetCopyToOutputDirectoryItems">
+      <Output TaskParameter="TargetOutputs" ItemName="ProjectCopyLocalItems" />
+    </CallTarget>
+
+    <ItemGroup>
+      <!-- ReferenceCopyLocalPaths contains primary output assemblies from project references. -->
+      <ProjectCopyLocalItems Include="@(ReferenceCopyLocalPaths)" />
+      <ProjectCopyLocalItems Remove="$(ProjectRuntimeConfigFilePath);$(ProjectDepsFilePath)" />
+
+      <!-- Redirect apphost .exe items from unsigned obj intermediates to the signed OutDir copies. -->
+      <_ApphostCopyLocalItems Include="@(ProjectCopyLocalItems)" Condition="'%(Extension)' == '.exe'" />
+      <ProjectCopyLocalItems Remove="@(_ApphostCopyLocalItems)" />
+      <ProjectCopyLocalItems Include="@(_ApphostCopyLocalItems->'$(ComposeOutputDirectory)/%(TargetPath)')"
+                             KeepMetadata="TargetPath" />
+
+      <!-- Framework/runtime DLLs from the SDK runtime pack and NuGet assets. -->
+      <_nugetAssets Include="@(RuntimePackAsset);@(RuntimeCopyLocalItems);@(ResourceCopyLocalItems);@(NativeCopyLocalItems);@(RuntimeTargetsCopyLocalItems)" />
+      <TfmSpecificPackageFile Include="@(_nugetAssets)"
+                              Condition="'%(_nugetAssets.CopyLocal)' == 'true'"
+                              PackagePath="tools/net10.0/$(rid)/%(_nugetAssets.DestinationSubDirectory)" />
+
+      <!-- Substitute this project's self-contained runtimeconfig/deps for each tool file name. -->
+      <_runtimeConfigs Include="@(ProjectCopyLocalItems)"
+                       KeepDuplicates="false" KeepMetadata="TargetPath"
+                       Condition="$([System.String]::new('%(Filename)%(Extension)').EndsWith('.runtimeconfig.json'))" />
+      <_depsJsons Include="@(ProjectCopyLocalItems)"
+                  KeepDuplicates="false" KeepMetadata="TargetPath"
+                  Condition="$([System.String]::new('%(Filename)%(Extension)').EndsWith('.deps.json'))" />
+      <TfmSpecificPackageFile Include="@(_runtimeConfigs->'$(ProjectRuntimeConfigFilePath)')"
+                              PackagePath="tools/net10.0/$(rid)/%(_runtimeConfigs.TargetPath)" />
+      <TfmSpecificPackageFile Include="@(_depsJsons->'$(ProjectDepsFilePath)')"
+                              PackagePath="tools/net10.0/$(rid)/%(_depsJsons.TargetPath)" />
+
+      <!-- Everything else from the Compose CLI project reference closure. -->
+      <TfmSpecificPackageFile Include="@(ProjectCopyLocalItems)"
+                              KeepDuplicates="false" KeepMetadata="TargetPath"
+                              Exclude="@(_runtimeConfigs);@(_depsJsons)"
+                              PackagePath="tools/net10.0/$(rid)/%(ProjectCopyLocalItems.TargetPath)" />
+      <!-- Do not alter the signed launcher bytes. -->
+      <TfmSpecificPackageFile Include="$(PortableLauncherDirectory)/%(_PortableTool.Identity)$(_NativeExecutableExtension)"
+                              PackagePath="%(_PortableTool.PackagePath)" />
+      <TfmSpecificPackageFile Include="$(ComposeOutputDirectory)/runtimes/$(rid)/native/$(ComposeGrammarNativePrefix)tree-sitter-xml.$(ComposeGrammarNativeExtension);$(ComposeOutputDirectory)/runtimes/$(rid)/native/$(ComposeGrammarNativePrefix)tree-sitter-yaml.$(ComposeGrammarNativeExtension)"
+                              PackagePath="tools/net10.0/$(rid)/runtimes/$(rid)/native/" />
+    </ItemGroup>
+  </Target>
+
+  <!-- Tool metadata and package documentation. -->
+  <ItemGroup>
+    <None Include="Compose.Cli.rid.DotnetToolSettings.xml" Pack="true" PackagePath="tools/net10.0/$(rid)/DotnetToolSettings.xml" />
+    <None Include="../../README.md" Pack="true" PackagePath="README.md" />
+    <None Include="../../LICENSE" Pack="true" PackagePath="" />
+    <None Include="../Compose/native/grammars/vendor/tree-sitter-xml-0.7.0/LICENSE" Pack="true" PackagePath="tools/net10.0/$(rid)/third-party-notices/tree-sitter-xml" />
+    <None Include="../Compose/native/grammars/vendor/tree-sitter-yaml-0.7.2/LICENSE" Pack="true" PackagePath="tools/net10.0/$(rid)/third-party-notices/tree-sitter-yaml" />
+  </ItemGroup>
+</Project>

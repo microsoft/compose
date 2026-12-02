@@ -1,0 +1,27 @@
+{
+  "name": "compose",
+  "description": "Compose transforms and reviews source code with AI at scale.",
+  "version": "0.1.0",
+  "author": {
+    "name": "Pantazis Deligiannis",
+    "email": "pdeligia@microsoft.com"
+  },
+  "keywords": [
+    "compose",
+    "migration",
+    "review",
+    "transform"
+  ],
+  "category": "developer-tools",
+  "tags": [
+    "compose",
+    "migration",
+    "review",
+    "transform"
+  ],
+  "agents": "agents/",
+  "skills": "skills/",
+  "extensions": [
+    "extensions/compose"
+  ]
+}

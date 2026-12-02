@@ -1,0 +1,7 @@
+<Solution>
+  <Folder Name="/src/">
+    <Project Path="src/Compose/Compose.csproj" />
+    <Project Path="src/Compose.Cli/Compose.Cli.csproj" />
+    <Project Path="src/Compose.Tests/Compose.Tests.csproj" />
+  </Folder>
+</Solution>

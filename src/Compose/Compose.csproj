@@ -1,0 +1,120 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>Library</OutputType>
+    <AssemblyName>Compose</AssemblyName>
+    <PackageId>Compose</PackageId>
+    <Title>Compose</Title>
+    <Description>Compose transforms and reviews source code with AI at scale.</Description>
+    <RootNamespace>Compose</RootNamespace>
+    <GenerateDocumentationFile>true</GenerateDocumentationFile>
+    <PackageReadmeFile>README.md</PackageReadmeFile>
+    <CopilotSkipCliDownload>true</CopilotSkipCliDownload>
+  </PropertyGroup>
+  <ItemGroup>
+    <Compile Include="agents/context.cs" />
+    <Compile Include="agents/copilot.cs" />
+    <Compile Include="agents/diagnostics.cs" />
+    <Compile Include="agents/execution_policy.cs" />
+    <Compile Include="agents/scripted_copilot_host.cs" />
+    <Compile Include="agents/types.cs" />
+    <Compile Include="change_analysis/change_facts.cs" />
+    <Compile Include="change_analysis/change_patterns.cs" />
+    <Compile Include="change_analysis/edit_analysis.cs" />
+    <Compile Include="change_analysis/semantic_classification.cs" />
+    <Compile Include="change_analysis/unified_diffs.cs" />
+    <Compile Include="code_analysis/code_classification.cs" />
+    <Compile Include="code_analysis/code_findings.cs" />
+    <Compile Include="code_analysis/code_parsing.cs" />
+    <Compile Include="code_analysis/filter_settings.cs" />
+    <Compile Include="code_analysis/source_files.cs" />
+    <Compile Include="logging/console.cs" />
+    <Compile Include="logging/logger.cs" />
+    <Compile Include="storage/catalog_models.cs" />
+    <Compile Include="storage/root_database.cs" />
+    <Compile Include="storage/storage_utils.cs" />
+    <Compile Include="targets/targets.cs" />
+    <Compile Include="transforms/dashboard/transform_dashboard_cache.cs" />
+    <Compile Include="transforms/dashboard/transform_dashboard_changes.cs" />
+    <Compile Include="transforms/dashboard/transform_dashboard_contract.cs" />
+    <Compile Include="transforms/dashboard/transform_dashboard_events.cs" />
+    <Compile Include="transforms/dashboard/transform_dashboard_evidence.cs" />
+    <Compile Include="transforms/dashboard/transform_dashboard_health.cs" />
+    <Compile Include="transforms/dashboard/transform_dashboard_progress.cs" />
+    <Compile Include="transforms/dashboard/transform_dashboard_review.cs" />
+    <Compile Include="transforms/database/transform_database.cs" />
+    <Compile Include="transforms/database/transform_classification_database.cs" />
+    <Compile Include="transforms/database/transform_contract_database.cs" />
+    <Compile Include="transforms/database/transform_events_database.cs" />
+    <Compile Include="transforms/database/transform_evidence_database.cs" />
+    <Compile Include="transforms/database/transform_execution_database.cs" />
+    <Compile Include="transforms/database/transform_queue_database.cs" />
+    <Compile Include="transforms/database/transform_review_database.cs" />
+    <Compile Include="transforms/transform_classification.cs" />
+    <Compile Include="transforms/transform_code_shapes.cs" />
+    <Compile Include="transforms/transform_events.cs" />
+    <Compile Include="transforms/transform_evidence_models.cs" />
+    <Compile Include="transforms/transform_evidence_signatures.cs" />
+    <Compile Include="transforms/transform_evidence.cs" />
+    <Compile Include="transforms/transform_execution.cs" />
+    <Compile Include="transforms/transform_explain.cs" />
+    <Compile Include="transforms/transform_hooks.cs" />
+    <Compile Include="transforms/transform_inspect.cs" />
+    <Compile Include="transforms/transform_issues.cs" />
+    <Compile Include="transforms/transform_model.cs" />
+    <Compile Include="transforms/transform_queue.cs" />
+    <Compile Include="transforms/transform_review.cs" />
+    <Compile Include="transforms/transform_review_models.cs" />
+    <Compile Include="transforms/transform_service.cs" />
+    <Compile Include="transforms/transform_state.cs" />
+    <Compile Include="transforms/transform_status.cs" />
+    <Compile Include="transforms/transform_workspace.cs" />
+    <Compile Include="utils/compression_utils.cs" />
+    <Compile Include="utils/data_utils.cs" />
+    <Compile Include="utils/file_utils.cs" />
+    <Compile Include="utils/git_utils.cs" />
+    <Compile Include="utils/hash_utils.cs" />
+    <Compile Include="utils/http_utils.cs" />
+    <Compile Include="utils/json_utils.cs" />
+    <Compile Include="utils/path_utils.cs" />
+    <Compile Include="utils/process_utils.cs" />
+    <Compile Include="utils/regex_utils.cs" />
+    <Compile Include="utils/string_utils.cs" />
+    <Compile Include="utils/validation_utils.cs" />
+    <Compile Include="utils/version_utils.cs" />
+    <Compile Include="settings.cs" />
+  </ItemGroup>
+  <Import Project="Compose.PackageReferences.props" />
+  <Target Name="BuildComposeTreeSitterGrammars"
+          BeforeTargets="PrepareForBuild"
+          Condition="'$(DesignTimeBuild)' != 'true'">
+    <PropertyGroup>
+      <_ComposeGrammarRid Condition="'$(RuntimeIdentifier)' != ''">$(RuntimeIdentifier)</_ComposeGrammarRid>
+      <_ComposeGrammarRid Condition="'$(_ComposeGrammarRid)' == ''">$(OSRID)</_ComposeGrammarRid>
+      <_ComposeGrammarRid Condition="'$(_ComposeGrammarRid)' == ''">$(NETCoreSdkPortableRuntimeIdentifier)</_ComposeGrammarRid>
+      <_ComposeGrammarBuildDirectory>$(BaseIntermediateOutputPath)/tree-sitter-grammars/$(_ComposeGrammarRid)</_ComposeGrammarBuildDirectory>
+      <_ComposeGrammarOutputDirectory>$(TargetDir)runtimes/$(_ComposeGrammarRid)/native</_ComposeGrammarOutputDirectory>
+    </PropertyGroup>
+    <Exec Command="cmake -S &quot;$(MSBuildProjectDirectory)/native/grammars&quot; -B &quot;$(_ComposeGrammarBuildDirectory)&quot; -DCOMPOSE_RUNTIME_OUTPUT_DIRECTORY=&quot;$(_ComposeGrammarOutputDirectory)&quot; -DCMAKE_BUILD_TYPE=$(Configuration)" />
+    <Exec Command="cmake --build &quot;$(_ComposeGrammarBuildDirectory)&quot; --config $(Configuration)" />
+  </Target>
+  <ItemGroup>
+    <InternalsVisibleTo Include="Compose.Cli" />
+    <InternalsVisibleTo Include="Compose.Tests" />
+  </ItemGroup>
+  <ItemGroup>
+    <None Include="../../README.md" Pack="true" PackagePath="" />
+  </ItemGroup>
+  <ItemGroup>
+    <AssemblyAttribute Include="System.Reflection.AssemblyMetadataAttribute">
+      <_Parameter1>CopilotCliVersion</_Parameter1>
+      <_Parameter2>$(CopilotCliVersion)</_Parameter2>
+    </AssemblyAttribute>
+    <AssemblyAttribute Include="System.Reflection.AssemblyMetadataAttribute">
+      <_Parameter1>CopilotNpmRegistryUrl</_Parameter1>
+      <_Parameter2>$(CopilotNpmRegistryUrl)</_Parameter2>
+    </AssemblyAttribute>
+  </ItemGroup>
+  <PropertyGroup>
+    <WarningsNotAsErrors>$(WarningsNotAsErrors);NU5104</WarningsNotAsErrors>
+  </PropertyGroup>
+</Project>

@@ -1,0 +1,148 @@
+<Project>
+  <PropertyGroup>
+    <!-- Configure common compiler properties -->
+    <TargetFramework>net10.0</TargetFramework>
+    <EnableDefaultItems>false</EnableDefaultItems>
+    <EnableDefaultCompileItems>false</EnableDefaultCompileItems>
+    <ImplicitUsings>disable</ImplicitUsings>
+    <Nullable>disable</Nullable>
+    <PlatformTarget>AnyCPU</PlatformTarget>
+    <PublishRepositoryUrl>false</PublishRepositoryUrl>
+    <EmbedUntrackedSources>false</EmbedUntrackedSources>
+    <EnableSourceLink>false</EnableSourceLink>
+    <EnableSourceControlManagerQueries>false</EnableSourceControlManagerQueries>
+    <DebugType>embedded</DebugType>
+    <Optimize>true</Optimize>
+    <ServerGarbageCollection>true</ServerGarbageCollection>
+    <Deterministic>true</Deterministic>
+    <SatelliteResourceLanguages>en</SatelliteResourceLanguages>
+
+    <!-- Record explicit versions before the SDK supplies its defaults. -->
+    <_ComposePackageVersionUsesSdkDefault Condition="'$(Version)' == '' And '$(VersionPrefix)' == '' And '$(VersionSuffix)' == '' And '$(PackageVersion)' == ''">true</_ComposePackageVersionUsesSdkDefault>
+
+    <!-- NU5104: Suppress warning about stable packages depending on prerelease packages -->
+    <!-- NU1900: Suppress warning about unable to load service index for vulnerability data.  -->
+    <NoWarn>$(NoWarn);NU5104;NU1900;MSB3026</NoWarn>
+
+  </PropertyGroup>
+
+  <!-- Configure common path properties -->
+  <PropertyGroup>
+    <DirectoryBuildPropsDir>$([System.IO.Path]::GetDirectoryName($(DirectoryBuildPropsPath)))</DirectoryBuildPropsDir>
+    <REPO>$([System.IO.Path]::GetDirectoryName($(DirectoryBuildPropsPath)))</REPO>
+    <BaseIntermediateOutputPath>$([System.IO.Path]::GetFullPath($(REPO)/bin/obj/$(MSBuildProjectName)))</BaseIntermediateOutputPath>
+    <RepoOutputPath>$([System.IO.Path]::GetFullPath($(REPO)/bin))</RepoOutputPath>
+  </PropertyGroup>
+
+  <!-- Normal assemblies go into bin -->
+  <PropertyGroup Condition="!$([System.String]::Copy('$(MSBuildProjectName)').EndsWith('.ref'))">
+    <BaseOutputPath>$([System.IO.Path]::GetFullPath($(REPO)/bin))</BaseOutputPath>
+  </PropertyGroup>
+
+  <!-- Reference assemblies go into bin/ref -->
+  <PropertyGroup Condition="$([System.String]::Copy('$(MSBuildProjectName)').EndsWith('.ref'))">
+    <BaseOutputPath>$([System.IO.Path]::GetFullPath($(REPO)/bin/ref))</BaseOutputPath>
+  </PropertyGroup>
+
+  <!-- Create common architecture and OS properties -->
+  <PropertyGroup>
+    <IsLinux Condition="$([MSBuild]::IsOSPlatform('Linux'))">true</IsLinux>
+    <IsMacOS Condition="$([MSBuild]::IsOSPlatform('OSX'))">true</IsMacOS>
+    <IsWindows Condition="$([MSBuild]::IsOSPlatform('Windows'))">true</IsWindows>
+    <OSFULL Condition="$([MSBuild]::IsOSPlatform('Linux'))">Linux</OSFULL>
+    <OSFULL Condition="$([MSBuild]::IsOSPlatform('OSX'))">MacOS</OSFULL>
+    <OSFULL Condition="$([MSBuild]::IsOSPlatform('Windows'))">Windows</OSFULL>
+    <OSTag Condition="$([MSBuild]::IsOSPlatform('Linux'))">linux</OSTag>
+    <OSTag Condition="$([MSBuild]::IsOSPlatform('OSX'))">osx</OSTag>
+    <OSTag Condition="$([MSBuild]::IsOSPlatform('Windows'))">win</OSTag>
+  </PropertyGroup>
+
+  <!-- Configruation version properties from version.json -->
+  <UsingTask
+    TaskName="ReadVersionJson"
+    TaskFactory="RoslynCodeTaskFactory"
+    AssemblyFile="$(MSBuildToolsPath)\Microsoft.Build.Tasks.Core.dll">
+
+    <ParameterGroup>
+      <VersionJsonFile ParameterType="System.String" Required="true" />
+      <Major            ParameterType="System.String" Output="true" />
+      <Minor            ParameterType="System.String" Output="true" />
+      <Patch            ParameterType="System.String" Output="true" />
+      <Build            ParameterType="System.String" Output="true" />
+      <Version          ParameterType="System.String" Output="true" />
+    </ParameterGroup>
+
+    <Task>
+      <Using Namespace="System" />
+      <Using Namespace="System.IO" />
+      <Using Namespace="System.Text.RegularExpressions" />
+      <Code Type="Fragment" Language="cs"><![CDATA[
+        var text = File.ReadAllText(VersionJsonFile);
+
+        string Extract(string name)
+        {
+            var m = Regex.Match(text, $"\"{name}\"\\s*:\\s*(\\d+)");
+            if (!m.Success)
+                throw new InvalidOperationException($"Could not find '{name}' in " + VersionJsonFile);
+            return m.Groups[1].Value;
+        }
+
+        Major = Extract("major");
+        Minor = Extract("minor");
+        Patch = Extract("patch");
+        Build = "0";
+        Version = $"{Major}.{Minor}.{Patch}";
+      ]]></Code>
+    </Task>
+  </UsingTask>
+
+  <!-- Run before normal version targets / build -->
+  <Target Name="LoadVersionFromJson" BeforeTargets="GetVersion;PrepareForBuild;_IntermediatePack;_GetProjectVersion">
+    <!-- Adjust path if version.json is somewhere else -->
+    <ReadVersionJson VersionJsonFile="$(MSBuildThisFileDirectory)version.json">
+      <Output TaskParameter="Major" PropertyName="VersionMajor" />
+      <Output TaskParameter="Minor" PropertyName="VersionMinor" />
+      <Output TaskParameter="Patch" PropertyName="VersionPatch" />
+      <Output TaskParameter="Build" PropertyName="VersionBuild" />
+      <Output TaskParameter="Version" PropertyName="VersionLabel" />
+    </ReadVersionJson>
+
+    <PropertyGroup>
+      <PackageVersion Condition="'$(_ComposePackageVersionUsesSdkDefault)' == 'true' And ('$(PackageVersion)' == '' Or '$(PackageVersion)' == '$(Version)')">$(VersionLabel)</PackageVersion>
+      <Version>$(VersionLabel)</Version>
+      <InformationalVersion>$(VersionLabel)</InformationalVersion>
+      <FileVersion>$(VersionMajor).$(VersionMinor).$(VersionPatch).$(VersionBuild)</FileVersion>
+      <AssemblyVersion>$(VersionMajor).$(VersionMinor).$(VersionPatch).$(VersionBuild)</AssemblyVersion>
+    </PropertyGroup>
+  </Target>
+
+  <!-- Configure OSArch and OSRID properties -->
+  <UsingTask
+    TaskName="GetOSArchitecture"
+    TaskFactory="RoslynCodeTaskFactory"
+    AssemblyFile="$(MSBuildToolsPath)\Microsoft.Build.Tasks.Core.dll">
+
+    <ParameterGroup>
+      <OSArch ParameterType="System.String" Output="true" />
+    </ParameterGroup>
+
+    <Task>
+      <Using Namespace="System.Runtime.InteropServices" />
+      <Code Type="Fragment" Language="cs"><![CDATA[
+        OSArch = RuntimeInformation.OSArchitecture.ToString().ToLower();
+      ]]></Code>
+    </Task>
+  </UsingTask>
+
+  <Target Name="LoadOSTools" BeforeTargets="GetVersion;PrepareForBuild">
+    <GetOSArchitecture>
+      <Output TaskParameter="OSArch" PropertyName="OSArchLocal" />
+    </GetOSArchitecture>
+
+    <PropertyGroup>
+      <OSArch Condition="'$(OSArch)' == ''">$(OSArchLocal)</OSArch>
+      <OSRID>$(OSTag)-$(OSArch)</OSRID>
+    </PropertyGroup>
+  </Target>
+
+</Project>

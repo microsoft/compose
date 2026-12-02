@@ -1,0 +1,38 @@
+<Project Sdk="Microsoft.Build.NoTargets/3.7.134">
+  <!--
+    Compose.Cli NuGet package.
+
+    This is the front-door dotnet tool package. It contains no executable
+    payload; DotnetToolSettings maps each supported RID to a self-contained
+    Compose.Cli.<rid> package so `dotnet tool install Compose.Cli`
+    resolves the correct runtime package automatically.
+  -->
+
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <IsPackable>true</IsPackable>
+    <ProduceReferenceAssembly>false</ProduceReferenceAssembly>
+    <PackageId>Compose.Cli</PackageId>
+    <Title>Compose CLI</Title>
+    <Authors>Microsoft Corporation</Authors>
+    <Company>Microsoft Corporation</Company>
+    <Copyright>Copyright (c) Microsoft Corporation. All rights reserved.</Copyright>
+    <Description>Compose command line tool metapackage with RID-specific self-contained implementations.</Description>
+    <PackageReadmeFile>README.md</PackageReadmeFile>
+    <PackageLicenseExpression>MIT</PackageLicenseExpression>
+    <PackageType>DotnetTool</PackageType>
+    <NoBuild>true</NoBuild>
+    <IncludeBuildOutput>false</IncludeBuildOutput>
+    <NoWarn>$(NoWarn);NU5128;NU5131</NoWarn>
+    <PackageOutputPath>$(RepoOutputPath)/nuget</PackageOutputPath>
+  </PropertyGroup>
+  <!-- Dotnet tool metadata, including RID package mapping. -->
+  <ItemGroup>
+    <None Include="Compose.Cli.Meta.DotnetToolSettings.xml" Pack="true" PackagePath="tools/net10.0/any/DotnetToolSettings.xml" />
+  </ItemGroup>
+  <!-- Package documentation. -->
+  <ItemGroup>
+    <None Include="../../README.md" Pack="true" PackagePath="README.md" />
+    <None Include="../../LICENSE" Pack="true" PackagePath="" />
+  </ItemGroup>
+</Project>

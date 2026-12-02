@@ -1,0 +1,56 @@
+<Project Sdk="Microsoft.Build.NoTargets/3.7.134">
+  <!--
+    Compose NuGet package.
+
+    This is a pack-only project for the cross-platform Compose library. It does
+    not compile Compose; it packages the already-built library from the shared
+    bin/$(Configuration)/net10.0 output and declares the package dependencies
+    that consumers should restore, including TreeSitter.DotNet.
+  -->
+
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <IsPackable>true</IsPackable>
+    <ProduceReferenceAssembly>false</ProduceReferenceAssembly>
+    <ComposeGrammarPackRid Condition="'$(RuntimeIdentifier)' != ''">$(RuntimeIdentifier)</ComposeGrammarPackRid>
+    <ComposeGrammarPackRid Condition="'$(ComposeGrammarPackRid)' == ''">$(NETCoreSdkPortableRuntimeIdentifier)</ComposeGrammarPackRid>
+    <ComposeGrammarNativePrefix Condition="'$(ComposeGrammarPackRid)' == 'win-x64' Or '$(ComposeGrammarPackRid)' == 'win-arm64'"></ComposeGrammarNativePrefix>
+    <ComposeGrammarNativePrefix Condition="'$(ComposeGrammarPackRid)' != 'win-x64' And '$(ComposeGrammarPackRid)' != 'win-arm64' And '$(ComposeGrammarNativePrefix)' == ''">lib</ComposeGrammarNativePrefix>
+    <ComposeGrammarNativeExtension Condition="'$(ComposeGrammarPackRid)' == 'win-x64' Or '$(ComposeGrammarPackRid)' == 'win-arm64'">dll</ComposeGrammarNativeExtension>
+    <ComposeGrammarNativeExtension Condition="'$(ComposeGrammarPackRid)' == 'osx-x64' Or '$(ComposeGrammarPackRid)' == 'osx-arm64'">dylib</ComposeGrammarNativeExtension>
+    <ComposeGrammarNativeExtension Condition="'$(ComposeGrammarPackRid)' == 'linux-x64' Or '$(ComposeGrammarPackRid)' == 'linux-arm64'">so</ComposeGrammarNativeExtension>
+
+    <PackageId>Compose</PackageId>
+    <Title>Compose</Title>
+    <Authors>Microsoft Corporation</Authors>
+    <Company>Microsoft Corporation</Company>
+    <Copyright>Copyright (c) Microsoft Corporation. All rights reserved.</Copyright>
+    <Description>Compose transforms and reviews source code with AI at scale.</Description>
+    <PackageReadmeFile>README.md</PackageReadmeFile>
+    <PackageLicenseExpression>MIT</PackageLicenseExpression>
+
+    <NoBuild>true</NoBuild>
+    <IncludeBuildOutput>false</IncludeBuildOutput>
+    <NoWarn>$(NoWarn);NU5128;NU5131</NoWarn>
+    <PackageOutputPath>$(RepoOutputPath)/nuget</PackageOutputPath>
+  </PropertyGroup>
+
+  <!-- Keep package dependencies shared with the development project. -->
+  <Import Project="../Compose/Compose.PackageReferences.props" />
+
+  <!-- Main assembly from the normal repo build. -->
+  <ItemGroup>
+    <None Include="$(RepoOutputPath)/$(Configuration)/$(TargetFramework)/Compose.dll" Pack="true" PackagePath="lib/net10.0" />
+    <None Include="$(RepoOutputPath)/$(Configuration)/$(TargetFramework)/Compose.xml" Pack="true" PackagePath="lib/net10.0" Condition="Exists('$(RepoOutputPath)/$(Configuration)/$(TargetFramework)/Compose.xml')" />
+    <None Include="$(RepoOutputPath)/$(Configuration)/$(TargetFramework)/runtimes/$(ComposeGrammarPackRid)/native/$(ComposeGrammarNativePrefix)tree-sitter-xml.$(ComposeGrammarNativeExtension)" Pack="true" PackagePath="runtimes/$(ComposeGrammarPackRid)/native" />
+    <None Include="$(RepoOutputPath)/$(Configuration)/$(TargetFramework)/runtimes/$(ComposeGrammarPackRid)/native/$(ComposeGrammarNativePrefix)tree-sitter-yaml.$(ComposeGrammarNativeExtension)" Pack="true" PackagePath="runtimes/$(ComposeGrammarPackRid)/native" />
+    <None Include="../Compose/native/grammars/vendor/tree-sitter-xml-0.7.0/LICENSE" Pack="true" PackagePath="third-party-notices/tree-sitter-xml" />
+    <None Include="../Compose/native/grammars/vendor/tree-sitter-yaml-0.7.2/LICENSE" Pack="true" PackagePath="third-party-notices/tree-sitter-yaml" />
+  </ItemGroup>
+
+  <!-- Package documentation. -->
+  <ItemGroup>
+    <None Include="../../README.md" Pack="true" PackagePath="README.md" />
+    <None Include="../../LICENSE" Pack="true" PackagePath="" />
+  </ItemGroup>
+</Project>
