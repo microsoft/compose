@@ -1,6 +1,6 @@
 # Contributing to Project Compose
 
-This is a research project released to accompany a paper. It is provided as-is, is not
+This is a research project released to accompany a paper. It is not
 actively maintained, and has no official Microsoft support. Maintainer responses, reviews, and
 acceptance are not guaranteed.
 
