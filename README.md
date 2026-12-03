@@ -1,9 +1,9 @@
 # Project Compose
 
-> [!WARNING]
-> This is a research project released to accompany a paper. It is provided as-is, is not
-> actively maintained, and has no official Microsoft support. Maintainer responses, reviews,
-> and acceptance are not guaranteed.
+> NOTE:
+>
+> This is a research project released to accompany a paper. It is not actively maintained and has no
+> Microsoft support. Maintainer responses, reviews, and acceptance are not guaranteed.
 
 Project Compose is an agent-first command-line tool and GitHub Copilot plugin for AI-assisted code
 migrations across large codebases and multiple repositories. It also provides an interactive canvas
