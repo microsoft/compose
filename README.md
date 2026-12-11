@@ -2,8 +2,10 @@
 
 > NOTE:
 >
-> This is a research project released to accompany a paper. It is not actively maintained and has no
-> Microsoft support. Maintainer responses, reviews, and acceptance are not guaranteed.
+> This is a research project released to accompany the paper [`Compose: Orchestrating Coding Agents
+> for Large-Scale Multi-Repository Code Migrations`](https://arxiv.org/abs/2612.06202). It is not
+> actively maintained and has no Microsoft support. Maintainer responses, reviews, and acceptance
+> are not guaranteed.
 
 Project Compose is an agent-first command-line tool and GitHub Copilot plugin for AI-assisted code
 migrations across large codebases and multiple repositories. It also provides an interactive canvas
@@ -252,6 +254,24 @@ update, review the changed expected results, then rerun the tests without `--upd
 ```
 
 Without a filter, `--update` can change expected results across the test suite.
+
+## Citation
+
+If you use Project Compose in your research, please cite the
+[paper](https://arxiv.org/abs/2612.06202):
+
+```bibtex
+@misc{deligiannis2026compose,
+  title         = {Compose: Orchestrating Coding Agents for Large-Scale Multi-Repository Code Migrations},
+  author        = {Deligiannis, Pantazis and Ghosh Peshawaria, Rahee and Martinez Sanchez, Gabriela and Hunt, Galen},
+  year          = {2026},
+  eprint        = {2612.06202},
+  archivePrefix = {arXiv},
+  primaryClass  = {cs.SE},
+  doi           = {10.48550/arXiv.2612.06202},
+  url           = {https://arxiv.org/abs/2612.06202}
+}
+```
 
 ## Contributing
 
